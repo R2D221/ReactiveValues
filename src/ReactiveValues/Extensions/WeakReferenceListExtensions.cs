@@ -79,6 +79,6 @@
 	public static void RemoveAll<T>(this List<WeakReference<T>> list, T item)
 		where T : class
 	{
-		list.RemoveAll(@ref => @ref.TryGetTarget(out var x) is false || x == item);
+		_ = list.RemoveAll(@ref => @ref.TryGetTarget(out var x) is false || x == item);
 	}
 }

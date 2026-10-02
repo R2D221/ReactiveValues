@@ -36,7 +36,7 @@ public abstract partial class Reactive
 
 	internal void AddSource(ReactiveLastKnownValue source)
 	{
-		sources.TryAdd(source.Reactive, source);
+		_ = sources.TryAdd(source.Reactive, source);
 	}
 
 	internal void RemoveSource(Reactive source)
@@ -46,7 +46,7 @@ public abstract partial class Reactive
 			modifiedSources.RemoveAll(source);
 		}
 
-		sources.Remove(source);
+		_ = sources.Remove(source);
 	}
 
 	internal void ClearSources()
@@ -86,32 +86,32 @@ public abstract partial class Reactive
 
 	internal void AddReceiver(Reactive receiver)
 	{
-		receivers.Add(new(receiver));
+		_ = receivers.Add(new(receiver));
 
 		if (receiver is WatcherNode || receiver.isWatched)
 		{
-			watchers.Add(new(receiver));
+			_ = watchers.Add(new(receiver));
 		}
 	}
 
 	internal void RemoveReceiver(Reactive receiver)
 	{
-		receivers.Remove(new(receiver));
+		_ = receivers.Remove(new(receiver));
 
 		if (receiver is WatcherNode || receiver.isWatched)
 		{
-			watchers.Remove(new(receiver));
+			_ = watchers.Remove(new(receiver));
 		}
 	}
 
 	internal void AddWatcher(Reactive watcher)
 	{
-		watchers.Add(new(watcher));
+		_ = watchers.Add(new(watcher));
 	}
 
 	internal void RemoveWatcher(Reactive watcher)
 	{
-		watchers.Remove(new(watcher));
+		_ = watchers.Remove(new(watcher));
 	}
 
 	#endregion

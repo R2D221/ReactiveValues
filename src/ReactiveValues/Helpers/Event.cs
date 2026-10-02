@@ -13,7 +13,7 @@ internal sealed class Event<TEventArgs>
 
 	public void RemoveEventHandler(Action<object?, TEventArgs> handler)
 	{
-		handlers.TryRemove(handler, out _);
+		_ = handlers.TryRemove(handler, out _);
 	}
 
 	public void Raise(object? sender, TEventArgs args)
@@ -26,7 +26,7 @@ internal sealed class Event<TEventArgs>
 			}
 			else
 			{
-				Task.Run(() => handler(sender, args));
+				_ = Task.Run(() => handler(sender, args));
 			}
 		}
 	}

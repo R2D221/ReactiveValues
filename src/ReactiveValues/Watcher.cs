@@ -166,7 +166,7 @@ internal sealed class WatcherNode : Reactive<ValueTuple>
 	{
 		if (Reactive.defer.Value is {/*notnull*/} deferred)
 		{
-			deferred.Add(watcher);
+			_ = deferred.Add(watcher);
 		}
 		else
 		{

@@ -21,7 +21,7 @@ public sealed class TestSynchronizationContext(SynchronizationContext? previous)
 
 	public override void Post(SendOrPostCallback d, object? state)
 	{
-		queue.Writer.TryWrite(() => d(state));
+		_ = queue.Writer.TryWrite(() => d(state));
 	}
 
 	public void Dispose()

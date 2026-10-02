@@ -27,7 +27,7 @@ public abstract class MarkupProvider<TComponentBase>
 
 	internal void RemoveEffectFromComponentLifetime(TComponentBase component, Effect effect)
 	{
-		registeredEffects.GetValue(component, _ => []).Remove(effect);
+		_ = registeredEffects.GetValue(component, _ => []).Remove(effect);
 		GetWatcher(component).Unwatch(effect);
 	}
 
@@ -104,7 +104,7 @@ public abstract class MarkupProvider<TComponentBase>
 							effectIsDisposed = true;
 							RemoveEffectFromComponentLifetime(container.Owner, effect);
 							container.Remove(component);
-							weakMap.Remove(item);
+							_ = weakMap.Remove(item);
 						}
 						catch { }
 
@@ -175,7 +175,7 @@ public abstract class MarkupProvider<TComponentBase>
 			? true
 			: throw new ArgumentException(paramName: nameof(attribute), message: "The expression must be of the form 'x => x.Property'.");
 
-		twoWayCallbacks.AddOrUpdate(
+		_ = twoWayCallbacks.AddOrUpdate(
 			property,
 			addValue: (obj, callback) => xxx((TComponent)obj, callback),
 			updateValueFactory: (_, _) => throw new InvalidOperationException($"Expression '{attribute}' is already registered"));
