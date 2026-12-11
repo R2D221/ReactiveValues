@@ -19,7 +19,7 @@ public sealed class InputControlsViewModel : ReactiveObject
 
 	public string Text
 	{
-		get => Property(() => Text).Get(() => "");
+		get => Property(() => Text).Default(() => "").Get();
 		set => Property(() => Text).Set(value);
 	}
 
@@ -31,7 +31,7 @@ public sealed class InputControlsViewModel : ReactiveObject
 
 	public IReadOnlyList<string> Items =>
 		Property(() => Items)
-		.Computed(() => ["Alfa", "Bravo", "Charlie"]);
+		.Get(() => ["Alfa", "Bravo", "Charlie"]);
 
 	public string? Item
 	{
@@ -41,7 +41,7 @@ public sealed class InputControlsViewModel : ReactiveObject
 
 	public bool CanSubmit =>
 		Property(() => CanSubmit)
-		.Computed(() =>
+		.Get(() =>
 		Checked is true
 		&& Number > 0
 		&& Text.Length > 0
@@ -51,7 +51,7 @@ public sealed class InputControlsViewModel : ReactiveObject
 
 	public string StatusMessage
 	{
-		get => Property(() => StatusMessage).Get(() => "");
+		get => Property(() => StatusMessage).Default(() => "").Get();
 		set => Property(() => StatusMessage).Set(value);
 	}
 

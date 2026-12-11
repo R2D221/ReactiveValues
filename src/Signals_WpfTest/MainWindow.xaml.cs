@@ -17,19 +17,19 @@ namespace Signals_WpfTest
 	{
 		public string GivenName
 		{
-			get => Property(() => GivenName).Get(() => "");
+			get => Property(() => GivenName).Default(() => "").Get();
 			set => Property(() => GivenName).Set(value);
 		}
 
 		public string FamilyName
 		{
-			get => Property(() => FamilyName).Get(() => "");
+			get => Property(() => FamilyName).Default(() => "").Get();
 			set => Property(() => FamilyName).Set(value);
 		}
 
 		public string Greeting =>
 			Property(() => Greeting)
-			.Computed(() => $"Hello, World! {GivenName} {FamilyName}");
+			.Get(() => $"Hello, World! {GivenName} {FamilyName}");
 	}
 }
 

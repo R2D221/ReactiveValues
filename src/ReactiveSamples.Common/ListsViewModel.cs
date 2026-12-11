@@ -7,27 +7,29 @@ public sealed class ListsViewModel : ReactiveObject
 {
 	public string NewItem
 	{
-		get => Property(() => NewItem).Get(() => "");
+		get => Property(() => NewItem).Default(() => "").Get();
 		set => Property(() => NewItem).Set(value);
 	}
 
 	public ReactiveList<string> LeftItems =>
 		Property(() => LeftItems)
-		.Get(() => []);
+		.Default(() => [])
+		.Get();
 
 	public int LeftIndex
 	{
-		get => Property(() => LeftIndex).Get(() => -1);
+		get => Property(() => LeftIndex).Default(() => -1).Get();
 		set => Property(() => LeftIndex).Set(value);
 	}
 
 	public ReactiveList<string> RightItems =>
 		Property(() => RightItems)
-		.Get(() => []);
+		.Default(() => [])
+		.Get();
 
 	public int RightIndex
 	{
-		get => Property(() => RightIndex).Get(() => -1);
+		get => Property(() => RightIndex).Default(() => -1).Get();
 		set => Property(() => RightIndex).Set(value);
 	}
 

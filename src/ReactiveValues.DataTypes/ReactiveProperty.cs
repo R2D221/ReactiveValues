@@ -25,21 +25,54 @@ public sealed class ReactiveProperty<T>(ReactiveObject owner, string name) : Rea
 		}
 	}
 
-	public T Get(Func<T> initialValue)
+	public void Set(T value, Action<T> setter)
 	{
-		reactive ??= new ReactiveValue<T>(initialValue());
+		using (Reactive.Defer())
+		{
+			setter(value);
+		}
+	}
+
+	public T? Get()
+	{
+		reactive ??= new ReactiveValue<T>(default!);
 		owner.HookPropertyChanged(name, reactive);
 		return reactive.Value;
 	}
 
-	public T? Get() => Get(() => default!);
-
-	public T GetRequired() => Get(() => throw new InvalidOperationException($"Property '{name}' was not set."));
-
-	public T Computed(Func<T> valueFunc)
+	public Constraint Default(Func<T> defaultValue)
 	{
-		reactive ??= new ReactiveFunc<T>(valueFunc);
+		reactive ??= new ReactiveValue<T>(defaultValue());
+		owner.HookPropertyChanged(name, reactive);
+		return new(reactive);
+	}
+
+	public Constraint Required() =>
+		Default(() => throw new InvalidOperationException($"Property '{name}' was not set."));
+
+	public readonly struct Constraint(Reactive<T> reactive)
+	{
+		public T Get() => reactive.Value;
+	}
+
+	public T Get(Func<T> getter)
+	{
+		reactive ??= new ReactiveFunc<T>(getter);
 		owner.HookPropertyChanged(name, reactive);
 		return reactive.Value;
 	}
+
+	//public T Volatile(Func<T> getter)
+	//{
+	//	reactive ??= Reactive.Volatile(getter);
+	//	owner.HookPropertyChanged(name, reactive);
+	//	return reactive.Value;
+	//}
+
+	//public T Throttled(Func<T> getter)
+	//{
+	//	reactive ??= Reactive.Throttle(getter);
+	//	owner.HookPropertyChanged(name, reactive);
+	//	return reactive.Value;
+	//}
 }

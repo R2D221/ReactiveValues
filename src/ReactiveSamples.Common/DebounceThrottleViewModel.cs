@@ -6,17 +6,17 @@ public sealed partial class DebounceThrottleViewModel : ReactiveObject
 {
 	public int IntervalMs
 	{
-		get => Property(() => IntervalMs).Get(initialValue: () => 100);
+		get => Property(() => IntervalMs).Default(() => 100).Get();
 		set => Property(() => IntervalMs).Set(value);
 	}
 
 	public TimeSpan Interval =>
 		Property(() => Interval)
-		.Computed(() => TimeSpan.FromMilliseconds(IntervalMs));
+		.Get(() => TimeSpan.FromMilliseconds(IntervalMs));
 
 	public string Input
 	{
-		get => Property(() => Input).Get(initialValue: () => "");
+		get => Property(() => Input).Default(() => "").Get();
 		set => Property(() => Input).Set(value);
 	}
 

@@ -52,7 +52,7 @@ partial class ReactiveObject : INotifyPropertyChanged
 
 					foreach (var property in properties)
 					{
-						CreateEffect(watcher, value, property.Key.Name, effects, property.Value.Reactive);
+						CreateEffect(watcher, value, property.Key, effects, property.Value.Reactive);
 					}
 
 					return (watcher, effects);

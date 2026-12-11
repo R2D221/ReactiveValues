@@ -1,14 +1,14 @@
 ﻿using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.Linq.Expressions;
 using System.Reflection;
 using System.Runtime.CompilerServices;
-using System.Windows.Input;
 
 namespace ReactiveValues.DataTypes;
 
 public abstract partial class ReactiveObject
 {
-	private readonly ConcurrentDictionary<PropertyInfo, ReactiveProperty> properties = new();
+	private readonly ConcurrentDictionary<string, ReactiveProperty> properties = new();
 
 	//private readonly ConditionalWeakTable<Delegate, Reactive> debounces = new();
 	//private readonly ConditionalWeakTable<Delegate, Reactive> throttles = new();
@@ -35,20 +35,32 @@ public abstract partial class ReactiveObject
 
 	protected ReactiveProperty<T> Property<T>(Expression<Func<T>> expr, [CallerMemberName] string? name = null)
 	{
-		_ =
-			expr.Body is MemberExpression
-			{
-				Member: PropertyInfo property,
-				Expression: ConstantExpression
-				{
-					Value: var value
-				},
-			}
-			&& value == this
-			&& property.Name == name
-			? true
-			: throw new InvalidOperationException($"Invalid expression '{expr}' for property '{name}'.");
+		var notNullName =
+			Debugger.IsAttached
+			? (name ?? throw new ArgumentNullException(nameof(name)))
+			: name!;
 
-		return (ReactiveProperty<T>)properties.GetOrAdd(property, property => new ReactiveProperty<T>(this, property.Name));
+		return (ReactiveProperty<T>)properties.GetOrAdd(notNullName,
+			name =>
+			{
+				if (Debugger.IsAttached)
+				{
+					_ =
+						expr.Body is MemberExpression
+						{
+							Member: PropertyInfo property,
+							Expression: ConstantExpression
+							{
+								Value: var value
+							},
+						}
+						&& value == this
+						&& property.Name == name
+						? true
+						: throw new InvalidOperationException($"Invalid expression '{expr}' for property '{name}'.");
+				}
+
+				return new ReactiveProperty<T>(this, name);
+			});
 	}
 }
