@@ -62,17 +62,44 @@ public sealed class ReactiveProperty<T>(ReactiveObject owner, string name) : Rea
 		return reactive.Value;
 	}
 
-	//public T Volatile(Func<T> getter)
-	//{
-	//	reactive ??= Reactive.Volatile(getter);
-	//	owner.HookPropertyChanged(name, reactive);
-	//	return reactive.Value;
-	//}
+	public T Volatile(Func<T> getter)
+	{
+		reactive ??= Reactive.Volatile(getter);
+		owner.HookPropertyChanged(name, reactive);
+		return reactive.Value;
+	}
 
-	//public T Throttled(Func<T> getter)
-	//{
-	//	reactive ??= Reactive.Throttle(getter);
-	//	owner.HookPropertyChanged(name, reactive);
-	//	return reactive.Value;
-	//}
+	public Throttled Throttle(TimeSpan interval) =>
+		new(this, owner, name, interval);
+
+	public readonly struct Throttled(
+		ReactiveProperty<T> @this,
+		ReactiveObject owner,
+		string name,
+		TimeSpan interval)
+	{
+		public T Get(Func<T> getter)
+		{
+			@this.reactive ??= Reactive.Throttle(getter, interval);
+			owner.HookPropertyChanged(name, @this.reactive);
+			return @this.reactive.Value;
+		}
+	}
+
+	public Debounced Debounce(TimeSpan interval) =>
+		new(this, owner, name, interval);
+
+	public readonly struct Debounced(
+		ReactiveProperty<T> @this,
+		ReactiveObject owner,
+		string name,
+		TimeSpan interval)
+	{
+		public T Get(Func<T> getter)
+		{
+			@this.reactive ??= Reactive.Debounce(getter, interval);
+			owner.HookPropertyChanged(name, @this.reactive);
+			return @this.reactive.Value;
+		}
+	}
 }

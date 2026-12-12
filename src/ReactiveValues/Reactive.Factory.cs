@@ -55,6 +55,9 @@ partial class Reactive
 		});
 	}
 
+	public static ReactiveFunc<T> Throttle<T>(Func<T> valueFunc, TimeSpan interval) =>
+		Throttle(new ReactiveFunc<T>(valueFunc), interval);
+
 	public static ReactiveFunc<T> Throttle<T>(ReactiveFunc<T> reactive, TimeSpan interval)
 	{
 		var throttled = new ReactiveValue<T>(default!);
@@ -62,7 +65,7 @@ partial class Reactive
 		var effect = new Effect(() => throttled.Value = reactive.Value);
 
 		var watcher = new ThrottleWatcher(interval);
-		watcher.Watch(effect);
+		watcher.Watch(effect); 
 
 		var result = new ReactiveFunc<T>(() =>
 		{
@@ -147,6 +150,9 @@ partial class Reactive
 			}
 		}
 	}
+
+	public static ReactiveFunc<T> Debounce<T>(Func<T> valueFunc, TimeSpan interval) =>
+		Debounce(new ReactiveFunc<T>(valueFunc), interval);
 
 	public static ReactiveFunc<T> Debounce<T>(ReactiveFunc<T> reactive, TimeSpan interval)
 	{
