@@ -55,164 +55,169 @@ partial class Reactive
 		});
 	}
 
-	//public static ReactiveFunc<T> Throttle<T>(ReactiveFunc<T> reactive, TimeSpan interval)
-	//{
-	//	T value = default!;
-	//	var invalidator = new Invalidator();
+	public static ReactiveFunc<T> Throttle<T>(ReactiveFunc<T> reactive, TimeSpan interval)
+	{
+		var throttled = new ReactiveValue<T>(default!);
 
-	//	var effect = new Effect(() => value = reactive.Value);
+		var effect = new Effect(() => throttled.Value = reactive.Value);
 
-	//	var watcher = new ThrottleWatcher(interval, invalidator);
-	//	watcher.Watch(effect);
+		var watcher = new ThrottleWatcher(interval);
+		watcher.Watch(effect);
 
-	//	var result = new ReactiveFunc<T>(() =>
-	//	{
-	//		watcher.Activate();
-	//		invalidator.Register();
-	//		return value;
-	//	});
+		var result = new ReactiveFunc<T>(() =>
+		{
+			watcher.Activate();
+			return throttled.Value;
+		});
 
-	//	return result;
-	//}
+		return result;
+	}
 
-	//private sealed class ThrottleWatcher : Watcher
-	//{
-	//	private readonly AsyncSignal activateSignal = new();
-	//	private readonly AsyncSignal notifiedSignal = new();
+	private sealed class ThrottleWatcher : Watcher
+	{
+		private TaskCompletionSource<ValueTuple> activatedTask = new();
+		private TaskCompletionSource<ValueTuple> notifiedTask = new();
 
-	//	private readonly TimeSpan interval;
-	//	private readonly Invalidator invalidator;
-	//	private readonly PeriodicTimer timer;
+		private readonly TimeSpan interval;
+		private readonly PeriodicTimer timer;
 
-	//	public ThrottleWatcher(TimeSpan interval, Invalidator invalidator)
-	//	{
-	//		this.interval = interval;
-	//		this.invalidator = invalidator;
-	//		timer = new PeriodicTimer(Timeout.InfiniteTimeSpan);
+		public ThrottleWatcher(TimeSpan interval)
+		{
+			this.interval = interval;
+			timer = new PeriodicTimer(Timeout.InfiniteTimeSpan);
 
-	//		_ = Task.Run(Run);
-	//	}
+			_ = Task.Run(Run);
+		}
 
-	//	public void Activate() => activateSignal.Signal();
+		public void Activate() => _ = activatedTask.TrySetResult(default);
 
-	//	protected internal override void OnNotified() => notifiedSignal.Signal();
+		protected internal override void OnNotified() => _ = notifiedTask.TrySetResult(default);
 
-	//	private void RunPending()
-	//	{
-	//		foreach (var pending in GetPending())
-	//		{
-	//			pending.Run();
-	//		}
+		private bool RunPending()
+		{
+			var didRun = false;
 
-	//		invalidator.Invalidate();
-	//	}
+			foreach (var pending in GetPending())
+			{
+				pending.Run();
+				didRun = true;
+			}
 
-	//	private async Task Run()
-	//	{
-	//		await activateSignal;
-	//		await notifiedSignal;
+			return didRun;
+		}
 
-	//		while (true)
-	//		{
-	//			timer.Period = interval;
+		private async Task Run()
+		{
+			while (true)
+			{
+				timer.Period = Timeout.InfiniteTimeSpan;
 
-	//			while (true)
-	//			{
-	//				await timer.WaitForNextTickAsync();
+				_ = await activatedTask.Task;
+				activatedTask = new();
 
-	//				var activateIsSignaled = activateSignal.IsSignaled;
-	//				activateSignal.Reset();
+				timer.Period = interval;
 
-	//				var notifiedIsSignaled = notifiedSignal.IsSignaled;
-	//				notifiedSignal.Reset();
+				var shouldContinue =
+					await timer.WaitForNextTickAsync();
 
-	//				RunPending();
+				if (shouldContinue is false) { return; }
 
-	//				if (activateIsSignaled is false)
-	//				{
-	//					await activateSignal;
-	//					break;
-	//				}
+				while (true)
+				{
+					if (RunPending() is false)
+					{
+						_ = await notifiedTask.Task;
+						notifiedTask = new();
 
-	//				if (notifiedIsSignaled is false)
-	//				{
-	//					await notifiedSignal;
-	//					break;
-	//				}
-	//			}
-	//		}
-	//	}
-	//}
+						break;
+					}
 
-	//public static ReactiveFunc<T> Debounce<T>(ReactiveFunc<T> reactive, TimeSpan interval)
-	//{
-	//	T value = default!;
-	//	var invalidator = new Invalidator();
+					var shouldContinue2 =
+						await timer.WaitForNextTickAsync();
 
-	//	var effect = new Effect(() => value = reactive.Value);
+					if (shouldContinue2 is false) { return; }
 
-	//	var watcher = new DebounceWatcher(interval, invalidator);
-	//	watcher.Watch(effect);
+					if (activatedTask.Task.IsCompleted is false)
+					{
+						break;
+					}
 
-	//	var result = new ReactiveFunc<T>(() =>
-	//	{
-	//		watcher.Activate();
-	//		invalidator.Register();
-	//		return value;
-	//	});
+					activatedTask = new();
+				}
+			}
+		}
+	}
 
-	//	return result;
-	//}
+	public static ReactiveFunc<T> Debounce<T>(ReactiveFunc<T> reactive, TimeSpan interval)
+	{
+		var debounced = new ReactiveValue<T>(default!);
 
-	//private sealed class DebounceWatcher : Watcher
-	//{
-	//	private readonly AsyncSignal activateSignal = new();
-	//	private readonly AsyncSignal notifiedSignal = new();
+		var effect = new Effect(() => debounced.Value = reactive.Value);
 
-	//	private readonly TimeSpan interval;
-	//	private readonly Invalidator invalidator;
-	//	private readonly PeriodicTimer timer;
+		var watcher = new DebounceWatcher(interval);
+		watcher.Watch(effect);
 
-	//	public DebounceWatcher(TimeSpan interval, Invalidator invalidator)
-	//	{
-	//		this.interval = interval;
-	//		this.invalidator = invalidator;
-	//		timer = new PeriodicTimer(Timeout.InfiniteTimeSpan);
+		var result = new ReactiveFunc<T>(() =>
+		{
+			watcher.Activate();
+			return debounced.Value;
+		});
 
-	//		_ = Task.Run(Run);
-	//	}
+		return result;
+	}
 
-	//	public void Activate() => activateSignal.Signal();
+	private sealed class DebounceWatcher : Watcher
+	{
+		private TaskCompletionSource<ValueTuple> activatedTask = new();
 
-	//	protected internal override void OnNotified()
-	//	{
-	//		timer.Period = interval;
-	//		notifiedSignal.Signal();
-	//	}
+		private readonly TimeSpan interval;
+		private readonly PeriodicTimer timer;
 
-	//	private void RunPending()
-	//	{
-	//		foreach (var pending in GetPending())
-	//		{
-	//			pending.Run();
-	//		}
+		public DebounceWatcher(TimeSpan interval)
+		{
+			this.interval = interval;
+			timer = new PeriodicTimer(Timeout.InfiniteTimeSpan);
 
-	//		invalidator.Invalidate();
-	//	}
+			_ = Task.Run(Run);
+		}
 
-	//	private async Task Run()
-	//	{
-	//		while (true)
-	//		{
-	//			await activateSignal;
-	//			await notifiedSignal;
+		public void Activate() => _ = activatedTask.TrySetResult(default);
 
-	//			await timer.WaitForNextTickAsync();
+		protected internal override void OnNotified()
+		{
+			if (timer.Period != Timeout.InfiniteTimeSpan)
+			{
+				timer.Period = interval;
+			}
+		}
 
-	//			RunPending();
-	//		}
-	//	}
-	//}
+		private void RunPending()
+		{
+			foreach (var pending in GetPending())
+			{
+				pending.Run();
+			}
+		}
+
+		private async Task Run()
+		{
+			while (true)
+			{
+				_ = await activatedTask.Task;
+				activatedTask = new();
+
+				timer.Period = interval;
+
+				var shouldContinue =
+					await timer.WaitForNextTickAsync();
+
+				if (shouldContinue is false) { return; }
+
+				timer.Period = Timeout.InfiniteTimeSpan;
+				RunPending();
+			}
+		}
+	}
 
 	public static Effect EventEffect(Reactive reactive, Action raiseEvent) =>
 		reactive.EventEffect(raiseEvent);

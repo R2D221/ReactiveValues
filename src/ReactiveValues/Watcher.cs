@@ -41,15 +41,15 @@ public abstract class Watcher
 				{
 					yield return ((EffectNode)sourceWithValue.Reactive).Effect;
 
-					using (source.@lock.ReadLockScope())
-					{
-						sourceIsValid = source.isValid;
-					}
-
-					if (sourceIsValid is false)
-					{
-						node.MarkSourceModified(sourceWithValue.Reactive);
-					}
+					//using (source.@lock.ReadLockScope())
+					//{
+					//	sourceIsValid = source.isValid;
+					//}
+					//
+					//if (sourceIsValid is false)
+					//{
+					//	node.MarkSourceModified(sourceWithValue.Reactive);
+					//}
 				}
 			}
 
