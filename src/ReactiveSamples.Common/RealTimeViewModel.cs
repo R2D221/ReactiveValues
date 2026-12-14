@@ -7,13 +7,13 @@ public sealed partial class RealTimeViewModel : ReactiveObject
 {
 	public int IntervalMs
 	{
-		get => Property(() => IntervalMs).Get(initialValue: () => 100);
+		get => Property(() => IntervalMs).Default(() => 100).Get();
 		set => Property(() => IntervalMs).Set(value);
 	}
 
 	public TimeSpan Interval =>
 		Property(() => Interval)
-		.Computed(() => TimeSpan.FromMilliseconds(IntervalMs));
+		.Get(() => TimeSpan.FromMilliseconds(IntervalMs));
 
 	public Selection WhatToShow
 	{
@@ -30,5 +30,5 @@ public sealed partial class RealTimeViewModel : ReactiveObject
 
 	public FPS FPS =>
 		Property(() => FPS)
-		.Computed(() => new FPS(Interval));
+		.Get(() => new FPS(Interval));
 }
