@@ -36,4 +36,18 @@ public sealed class TestSynchronizationContext(SynchronizationContext? previous)
 			action();
 		}
 	}
+
+	public async Task<int> RunQueueAsync()
+	{
+		var i = 0;
+		_ = await queue.Reader.WaitToReadAsync();
+
+		while (queue.Reader.TryRead(out var action))
+		{
+			i++;
+			action();
+		}
+
+		return i;
+	}
 }

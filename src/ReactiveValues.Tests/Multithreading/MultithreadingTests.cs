@@ -1,4 +1,5 @@
-﻿using Signals.Tests;
+﻿using Microsoft.Extensions.Time.Testing;
+using Signals.Tests;
 using System.Diagnostics;
 
 namespace ReactiveValues.Tests.Multithreading;
@@ -49,42 +50,55 @@ public sealed class MultithreadingTests(TestContext testContext)
 	[TestMethod(DisplayName = "Debounce works")]
 	public async Task Test3()
 	{
+		var syncContext = new TestSynchronizationContext(SynchronizationContext.Current);
+		var fakeTimeProvider = new FakeTimeProvider();
+
 		TestWatcher watcher = null!;
-		watcher = new TestWatcher(() => Task.Run(() => watcher.RunPending()));
+		watcher = new TestWatcher(() => syncContext.Post(_ => watcher.RunPending(), null));
+		//watcher = new TestWatcher(() => Task.Run(() => watcher.RunPending()));
 
 		var input = new ReactiveValue<string>("");
-		var debounced = Reactive.Debounce(() => input.Value, TimeSpan.FromMilliseconds(100));
+		var debounced = Reactive.Debounce(() => input.Value, TimeSpan.FromMilliseconds(100), fakeTimeProvider);
 
 		var output = "";
 
-		var i = 0;
-		var myEffect = new Effect(() =>
-		{
-			i++;
-			output = $"User typed {debounced.Value} ({i})";
-		});
+		var action = ProxyAction.For(() =>
+			output = $"User typed [{debounced.Value}]"
+		);
+
+		var myEffect = new Effect(action.Invoke);
 
 		watcher.Watch(myEffect);
 
-		Assert(That(output) == "User typed  (1)");
+		Assert(That(output) == "User typed []");
+		Assert(That(action.TimesCalled) == 1);
 
 		input.Value += "A";
-		await Task.Delay(200, testContext.CancellationToken);
+		fakeTimeProvider.Advance(TimeSpan.FromMilliseconds(101));
 
-		Assert(That(output) == "User typed A (2)");
+		Assert(That(await syncContext.RunQueueAsync()) == 1);
+
+		Assert(That(output) == "User typed [A]");
+		Assert(That(action.TimesCalled) == 2);
 
 		input.Value += "B";
-		await Task.Delay(10, testContext.CancellationToken);
-
+		fakeTimeProvider.Advance(TimeSpan.FromMilliseconds(99));
 		input.Value += "C";
-		await Task.Delay(10, testContext.CancellationToken);
+		fakeTimeProvider.Advance(TimeSpan.FromMilliseconds(99));
+
+		//await syncContext.RunQueueAsync();
+
+		Assert(That(output) == "User typed [A]");
+		Assert(That(action.TimesCalled) == 2);
 
 		input.Value += "D";
-		await Task.Delay(10, testContext.CancellationToken);
-
+		fakeTimeProvider.Advance(TimeSpan.FromMilliseconds(99));
 		input.Value += "E";
-		await Task.Delay(200, testContext.CancellationToken);
+		fakeTimeProvider.Advance(TimeSpan.FromMilliseconds(101));
 
-		Assert(That(output) == "User typed ABCDE (3)");
+		Assert(That(await syncContext.RunQueueAsync()) == 1);
+
+		Assert(That(output) == "User typed [ABCDE]");
+		Assert(That(action.TimesCalled) == 3);
 	}
 }

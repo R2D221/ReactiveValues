@@ -58,14 +58,14 @@ partial class Reactive
 	public static ReactiveFunc<T> Throttle<T>(Func<T> valueFunc, TimeSpan interval) =>
 		Throttle(new ReactiveFunc<T>(valueFunc), interval);
 
-	public static ReactiveFunc<T> Throttle<T>(ReactiveFunc<T> reactive, TimeSpan interval)
+	public static ReactiveFunc<T> Throttle<T>(Reactive<T> reactive, TimeSpan interval)
 	{
 		var throttled = new ReactiveValue<T>(default!);
 
 		var effect = new Effect(() => throttled.Value = reactive.Value);
 
 		var watcher = new ThrottleWatcher(interval);
-		watcher.Watch(effect); 
+		watcher.Watch(effect);
 
 		var result = new ReactiveFunc<T>(() =>
 		{
@@ -154,47 +154,71 @@ partial class Reactive
 	public static ReactiveFunc<T> Debounce<T>(Func<T> valueFunc, TimeSpan interval) =>
 		Debounce(new ReactiveFunc<T>(valueFunc), interval);
 
-	public static ReactiveFunc<T> Debounce<T>(ReactiveFunc<T> reactive, TimeSpan interval)
+	public static ReactiveFunc<T> Debounce<T>(ReactiveFunc<T> reactive, TimeSpan interval) =>
+		Debounce(reactive, interval, TimeProvider.System);
+
+	public static ReactiveFunc<T> Debounce<T>(Func<T> valueFunc, TimeSpan interval, TimeProvider timeProvider) =>
+		Debounce(new ReactiveFunc<T>(valueFunc), interval, timeProvider);
+
+	public static ReactiveFunc<T> Debounce<T>(Reactive<T> reactive, TimeSpan interval, TimeProvider timeProvider)
 	{
 		var debounced = new ReactiveValue<T>(default!);
 
-		var effect = new Effect(() => debounced.Value = reactive.Value);
+		var watcher = new DebounceWatcher<T>(reactive, interval, timeProvider);
 
-		var watcher = new DebounceWatcher(interval);
-		watcher.Watch(effect);
-
-		var result = new ReactiveFunc<T>(() =>
-		{
-			watcher.Activate();
-			return debounced.Value;
-		});
-
-		return result;
+		return watcher.GetResult();
 	}
 
-	private sealed class DebounceWatcher : Watcher
+	private sealed record CancellableTask(Task Task, CancellationTokenSource Cancellation);
+
+	private sealed class DebounceWatcher<T> : Watcher
 	{
-		private TaskCompletionSource<ValueTuple> activatedTask = new();
-
+		private readonly Reactive<T> reactive;
 		private readonly TimeSpan interval;
-		private readonly PeriodicTimer timer;
+		private readonly TimeProvider timeProvider;
+		private TaskCompletionSource<ValueTuple> activatedTask;
+		private CancellableTask delay;
+		private T value;
+		private readonly ReactiveValue<T> debounced;
 
-		public DebounceWatcher(TimeSpan interval)
+		public DebounceWatcher(Reactive<T> reactive, TimeSpan interval, TimeProvider timeProvider)
 		{
+			this.reactive = reactive;
 			this.interval = interval;
-			timer = new PeriodicTimer(Timeout.InfiniteTimeSpan);
+			this.timeProvider = timeProvider;
+			this.activatedTask = new();
+			this.delay = NewDelay(Timeout.InfiniteTimeSpan);
 
 			_ = Task.Run(Run);
+
+			value = default!;
+			var effect = new Effect(() => this.value = reactive.Value);
+			Watch(effect);
+
+			debounced = new ReactiveValue<T>(value);
+		}
+
+		private CancellableTask NewDelay(TimeSpan delay)
+		{
+			var cancellation = new CancellationTokenSource();
+
+			var task =
+#if NET
+				Task.Delay(delay, timeProvider, cancellation.Token)
+#else
+				timeProvider.Delay(delay, cancellation.Token)
+#endif
+				;
+
+			return new CancellableTask(task, cancellation);
 		}
 
 		public void Activate() => _ = activatedTask.TrySetResult(default);
 
 		protected internal override void OnNotified()
 		{
-			if (timer.Period != Timeout.InfiniteTimeSpan)
-			{
-				timer.Period = interval;
-			}
+			var oldDelay = Interlocked.Exchange(ref delay, NewDelay(interval));
+			oldDelay.Cancellation.Cancel();
 		}
 
 		private void RunPending()
@@ -212,17 +236,29 @@ partial class Reactive
 				_ = await activatedTask.Task;
 				activatedTask = new();
 
-				timer.Period = interval;
+				Retry:
+				try
+				{
+					await delay.Task;
+				}
+				catch (OperationCanceledException)
+				{
+					RunPending();
+					goto Retry;
+				}
 
-				var shouldContinue =
-					await timer.WaitForNextTickAsync();
+				var oldDelay = Interlocked.Exchange(ref delay, NewDelay(Timeout.InfiniteTimeSpan));
+				oldDelay.Cancellation.Cancel();
 
-				if (shouldContinue is false) { return; }
-
-				timer.Period = Timeout.InfiniteTimeSpan;
-				RunPending();
+				debounced.Value = value;
 			}
 		}
+
+		public ReactiveFunc<T> GetResult() => new(() =>
+		{
+			Activate();
+			return debounced.Value;
+		});
 	}
 
 	public static Effect EventEffect(Reactive reactive, Action raiseEvent) =>

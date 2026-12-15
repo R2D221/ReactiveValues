@@ -18,18 +18,10 @@
 			|M:System.Collections.Generic.Queue`1.TryDequeue(`0@)
 			|M:System.Collections.Generic.Stack`1.TryPeek(`0@)
 			|M:System.Collections.Generic.Stack`1.TryPop(`0@)
-			|T:System.Diagnostics.CodeAnalysis.AllowNullAttribute
 			|T:System.Diagnostics.CodeAnalysis.DisallowNullAttribute
-			|T:System.Diagnostics.CodeAnalysis.DoesNotReturnAttribute
-			|T:System.Diagnostics.CodeAnalysis.DoesNotReturnIfAttribute
-			|T:System.Diagnostics.CodeAnalysis.MaybeNullAttribute
 			|T:System.Diagnostics.CodeAnalysis.MaybeNullWhenAttribute
-			|T:System.Diagnostics.CodeAnalysis.MemberNotNullAttribute
-			|T:System.Diagnostics.CodeAnalysis.MemberNotNullWhenAttribute
-			|T:System.Diagnostics.CodeAnalysis.NotNullAttribute
-			|T:System.Diagnostics.CodeAnalysis.NotNullIfNotNullAttribute
-			|T:System.Diagnostics.CodeAnalysis.NotNullWhenAttribute
 			|T:System.Diagnostics.UnreachableException
+			|T:System.Runtime.CompilerServices.IsExternalInit
 			|T:System.Threading.PeriodicTimer
 		</MeziantouPolyfill_IncludedPolyfills>
 		<MeziantouPolyfill_GenerateDebugFile>true</MeziantouPolyfill_GenerateDebugFile>
