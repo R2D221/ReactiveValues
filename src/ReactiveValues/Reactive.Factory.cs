@@ -243,8 +243,11 @@ partial class Reactive
 				}
 				catch (OperationCanceledException)
 				{
-					RunPending();
 					goto Retry;
+				}
+				finally
+				{
+					RunPending();
 				}
 
 				var oldDelay = Interlocked.Exchange(ref delay, NewDelay(Timeout.InfiniteTimeSpan));
